@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; object-src blob:; frame-src blob:">
+<title>SıraPlan · Sınav oturma planı</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>SıraPlan</div>
+  <div class="navtools"><span class="privacy"><i data-icon="ShieldCheck"></i> Verileriniz cihazınızda kalır</span><button id="help"><i data-icon="CircleHelp"></i> Yardım</button></div>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1>Sınav oturma planı</h1><p>Öğrencileri salonlara rastgele dağıtın ve tek bir PDF alın.</p></div>
+    <canvas width="1100" height="320" id="illustration" aria-hidden="true"></canvas>
+  </section>
+  <form id="planner" novalidate>
+    <div id="inputs">
+      <div class="left">
+        <section class="card upload">
+          <div class="heading"><h2><span class="icon"><i data-icon="UsersRound"></i></span>Öğrenci listesi</h2><button type="button" id="example" class="link"><i data-icon="Download"></i> Örnek CSV</button></div>
+          <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
+          <button type="button" id="drop"><i data-icon="CloudUpload"></i><span><b>Dosya seçin</b> veya buraya sürükleyin</span><small>XLSX, XLS veya CSV</small></button>
+          <div id="loaded" hidden>
+            <div class="fileline"><span class="fileicon"><i data-icon="FileSpreadsheet"></i></span><div><strong id="filename"></strong><small id="filecount"></small></div><button type="button" id="remove" title="Dosyayı kaldır" aria-label="Dosyayı kaldır"><i data-icon="X"></i></button></div>
+            <div id="sheetwrap" hidden><label>Çalışma sayfası<select id="sheet"></select></label></div>
+            <button type="button" class="link" id="inspect">Listeyi ve sütunları kontrol et <i data-icon="ChevronRight"></i></button>
+          </div>
+          <p role="alert" class="error" id="fileerror" hidden></p>
+        </section>
+        <section class="card details">
+          <h2><span class="icon"><i data-icon="NotebookPen"></i></span>Sınav bilgileri</h2>
+          <label>Sınav adı<input id="exam" placeholder="Örn. ISL234E – Midterm" maxlength="150" required></label>
+          <div class="dates"><label>Tarih<input id="date" type="date" min="1900-01-01" max="9999-12-31" required></label>
+          <label>Saat<input type="time" id="time" required></label></div>
+        </section>
+      </div>
+      <section class="card rooms">
+        <div class="heading"><h2><span class="icon"><i data-icon="School"></i></span>Salon seçimi</h2><button type="button" id="clear" class="link" hidden>Seçimi temizle</button></div>
+        <div class="tools">
+          <div id="filters" role="group" aria-label="Bina seçimi">
+            <button type="button" aria-pressed="true" data-filter="">Tümü</button>
+            <button type="button" aria-pressed="false" data-filter="ISB">ISB</button>
+            <button type="button" aria-pressed="false" data-filter="MSB">MSB</button>
+          </div>
+          <label class="search"><i data-icon="Search"></i><input type="search" id="query" aria-label="Salon ara" placeholder="Salon ara"></label>
+        </div>
+        <div class="scroll" id="scroll"><div id="grid"></div><div class="empty" id="empty" hidden>Aramanızla eşleşen salon bulunamadı.</div></div>
+        <div class="roomfoot"><span id="shown"></span><button id="viewchosen" type="button" class="link" aria-pressed="false" disabled>Seçilenler (0)</button></div>
+      </section>
+    </div>
+    <div class="summary">
+      <div class="stats" aria-live="polite">
+        <div><i data-icon="UsersRound"></i><span><strong id="students">0</strong> öğrenci</span></div>
+        <div><i data-icon="School"></i><span><strong id="count">0</strong> salon</span></div>
+        <div><i data-icon="Armchair"></i><span><strong id="capacity">0</strong> kişilik kapasite</span></div>
+      </div>
+      <button class="primary" id="generate" type="submit"><i data-icon="Shuffle"></i> Planı oluştur</button>
+    </div>
+    <p id="notice" class="error" role="alert" hidden></p>
+  </form>
+  <section class="result" hidden>
+    <div class="card">
+      <div class="heading resulthead">
+        <div><h2><span class="icon"><i data-icon="FileCheck2"></i></span>Oturma planı hazır</h2><p id="desc"></p></div>
+        <div class="actions"><button id="edit"><i data-icon="ArrowLeft"></i>Düzenle</button><button id="reshuffle"><i data-icon="RefreshCw"></i>Yeniden dağıt</button><a class="primary" id="save"><i data-icon="Download"></i>PDF indir</a></div>
+      </div>
+      <div id="tabs"></div>
+      <div id="resultbody"><div id="map"><div id="floor"></div></div><div id="roster"><label class="search"><i data-icon="Search"></i><input id="find" type="search" placeholder="Ad, numara veya koltuk ara" aria-label="Öğrenci ara"></label><div id="matches"></div></div></div>
+      <p id="resultnote" role="alert" class="error" hidden></p>
+    </div>
+  </section>
+</main>
+<footer>Batıkaan GÜNEŞ ve Hakan YORULMUŞ hayratıdır. ™</footer>
+<dialog id="mapping"><div class="heading"><h2>Öğrenci listesi</h2><button data-close aria-label="Kapat"><i data-icon="X"></i></button></div>
+  <p id="mappinghint"></p>
+  <div class="mapfields"><label>Öğrenci numarası<select id="idcol"></select></label><label>Ad veya ad soyad<select id="namecol"></select></label><label>Soyad (ayrıysa)<select id="lastcol"></select></label></div>
+  <label class="check"><input type="checkbox" id="hasheader">İlk satır başlık içeriyor</label>
+  <div id="sample"></div>
+  <p class="error" id="maperror" role="alert" hidden></p>
+  <button id="apply" class="primary">Listeyi kullan</button>
+</dialog>
+<dialog id="guide">
+  <div class="heading"><h2>SıraPlan nasıl kullanılır?</h2><button data-close aria-label="Kapat"><i data-icon="X"></i></button></div>
+  <h3>Öğrenci listesini yükleyin</h3><p>Her satıra bir öğrencinin numarasını ve adını yazın. Ad ile soyad ayrı sütunlarda olabilir. Numaraların başındaki sıfırları korumak için Excel’de bu sütunu metin olarak kaydedin. Birden fazla sayfa varsa kullanılacak sayfayı seçin.</p>
+  <h3>Sınavı ve salonları seçin</h3><p>Salon kartlarında sınav için kullanılabilen koltuk sayısı görünür. Gri sütunlar ve kırık sıralar kapasiteye dahil edilmez. MSB216 için çizimden tahmin edilen 8 sıralı, 6–9–6 sütunlu plan kullanılır.</p>
+  <h3>Planı oluşturun ve indirin</h3><p>Öğrenciler rastgele karıştırılır ve kapasite sınırları içinde salonlara olabildiğince eşit dağıtılır. Her salon için bir A3 yatay sayfa oluşturulur. PDF tüm salonları içerir. İndirmeden önce atamaları inceleyebilir ve yeniden dağıtabilirsiniz.</p>
+  <p>Dosyalar tarayıcınızda işlenir. Sayfayı kapatınca liste temizlenir.</p>
+  <details><summary>Açık kaynak lisansları</summary><pre><!--LICENSES--></pre></details>
+</dialog>
+<!--LIBRARIES-->
+<script>
+"use strict";
+/*BUNDLE*/
+/*plan*/
+/*interface*/
+/*art*/
+</script>
+</body>
+</html>
